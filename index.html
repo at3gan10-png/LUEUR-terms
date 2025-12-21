@@ -11,7 +11,6 @@
         body, html { margin: 0; padding: 0; height: 100%; background: var(--bg-dark); font-family: "Helvetica Neue", Arial, sans-serif; overflow: hidden; }
         #map { height: 100%; width: 100%; background: var(--bg-dark); }
         
-        /* 共通：グラスモーフィズムUI */
         .glass-panel {
             position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
             width: 90%; max-width: 400px; background: var(--glass);
@@ -20,7 +19,6 @@
             display: none; box-sizing: border-box;
         }
 
-        /* 投稿ボタン */
         .post-btn {
             position: fixed; bottom: 30px; right: 20px; width: 60px; height: 60px;
             background: var(--main-glow); border-radius: 50%; border: none;
@@ -28,20 +26,17 @@
             z-index: 999; cursor: pointer; display: flex; align-items: center; justify-content: center;
         }
 
-        /* 入力エリア */
         textarea {
             width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--main-glow);
             color: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; box-sizing: border-box; font-size: 16px;
         }
 
-        /* LUEUR（光）の点滅アニメーション */
         .lueur-icon {
             background: radial-gradient(circle, var(--main-glow) 0%, rgba(187, 134, 252, 0) 70%);
             border-radius: 50%; border: none; opacity: 0.8; animation: pulse 2s infinite;
         }
         @keyframes pulse { 0% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 0.9; } 100% { transform: scale(0.8); opacity: 0.5; } }
 
-        /* 初回規約同意オーバーレイ */
         #tosOverlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: var(--bg-dark); z-index: 2000; display: none;
@@ -89,11 +84,10 @@
 
     <script>
         let map;
-        let userPos = [43.0611, 141.3564]; // デフォルト(札幌)
+        let userPos = [43.0611, 141.3564]; 
         let markersMap = {}; 
         let blockedUsers = JSON.parse(localStorage.getItem('lueur_blocked_users')) || [];
 
-        // ページ読み込み時の処理
         window.onload = function() {
             if (!localStorage.getItem('lueur_tos_agreed')) {
                 document.getElementById('tosOverlay').style.display = 'flex';
@@ -115,8 +109,33 @@
                     userPos = [pos.coords.latitude, pos.coords.longitude];
                     map.setView(userPos, 16);
                     L.circleMarker(userPos, { radius: 6, color: '#BB86FC', fillOpacity: 0.8 }).addTo(map);
+                    
+                    // ウェルカムメッセージを自動配置
+                    setupWelcomeLueurs(userPos);
                 });
             }
+        }
+
+        // 審査員・テスター向けの初期メッセージ配置
+        function setupWelcomeLueurs(pos) {
+            const welcomes = [
+                { 
+                    text: "LUEUR（リュール）へようこそ。ここは、通り過ぎるはずだった日常が『光』に変わる場所です。あなたが今立っているその場所にも、かつて誰かの想いがあったかもしれません。まずは、あなたの今の気持ちをそっと灯してみませんか？", 
+                    latOff: 0.0003, lngOff: 0.0005 
+                },
+                { 
+                    text: "この場所で見つけた『光』は、名もなき誰かが残した小さな奇跡です。LUEURは、場所と記憶を繋ぐ旅。あなたの歩く軌跡が、いつか誰かの心を照らす灯りになりますように。", 
+                    latOff: -0.0004, lngOff: -0.0002 
+                },
+                { 
+                    text: "ここは、誰にも言えない独り言も、大切な思い出も、匿名で残せる場所。位置情報は少しだけずらしてあるから、安心して今の気分を置いていってください。あなたの言葉は、この街の新しい風景になります。", 
+                    latOff: 0.0005, lngOff: -0.0004 
+                }
+            ];
+
+            welcomes.forEach((w, i) => {
+                addLueurMarker(pos[0] + w.latOff, pos[1] + w.lngOff, w.text, "welcome_bot_" + i);
+            });
         }
 
         function togglePostPanel() {
@@ -129,10 +148,9 @@
             const text = document.getElementById('messageInput').value;
             if (!text) return;
 
-            // 審査対策：位置情報をランダムに30m〜50mほどずらす
             const offsetLat = userPos[0] + (Math.random() - 0.5) * 0.0008;
             const offsetLng = userPos[1] + (Math.random() - 0.5) * 0.0008;
-            const userId = "user_" + Math.random().toString(36).substr(2, 9); // デモ用ID生成
+            const userId = "user_" + Math.random().toString(36).substr(2, 9);
 
             addLueurMarker(offsetLat, offsetLng, text, userId);
             
@@ -142,7 +160,6 @@
         }
 
         function addLueurMarker(lat, lng, text, userId) {
-            // ブロック済みなら表示しない
             if (blockedUsers.includes(userId)) return;
 
             const icon = L.divIcon({ className: 'lueur-icon', iconSize: [30, 30] });
@@ -153,19 +170,14 @@
                 document.getElementById('viewContent').innerText = text;
                 document.getElementById('viewPanel').style.display = 'block';
                 document.getElementById('postPanel').style.display = 'none';
-                
-                // ブロックボタンにIDを紐付け
                 document.getElementById('blockBtnAction').onclick = function() { executeBlock(userId); };
             });
         }
 
         function executeBlock(userId) {
-            if (!confirm("このユーザーをブロックしますか？\n以降、このユーザーの投稿は表示ません。")) return;
-
+            if (!confirm("このユーザーをブロックしますか？\n以降、このユーザーの投稿は表示されません。")) return;
             blockedUsers.push(userId);
             localStorage.setItem('lueur_blocked_users', JSON.stringify(blockedUsers));
-
-            // 即時消去
             if (markersMap[userId]) {
                 map.removeLayer(markersMap[userId]);
                 delete markersMap[userId];
